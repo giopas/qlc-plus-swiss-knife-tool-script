@@ -5065,3 +5065,15 @@ small { font-size: max(var(--fs-small), .85em); }
 .cc-takes { color: var(--text-dim, inherit); white-space: nowrap; }
 .cc-lines { margin: 6px 0 0; padding-left: 18px; }
 .cc-lines li { margin: 4px 0; }
+
+/* Stage & Meshes 3.24.0: what no longer fits on the stage, refit choice */
+.st-m.out rect { fill: rgba(243,139,168,.28); stroke: #f38ba8; stroke-width: 2; stroke-dasharray: 5 3; }
+.st-m.out.sel rect { stroke: #a6e3a1; }
+.st-fx.out rect { fill: #f38ba8; stroke: #8a2c45; stroke-width: 2; }
+.st-fx.out.sel rect { fill: #a6e3a1; }
+.st-k-o { background: rgba(243,139,168,.4); border: 1px dashed #f38ba8; }
+.st-out { border-color: #f38ba8; }
+.st-out h3 { color: #f38ba8; }
+.st-out-t { color: #f38ba8; }
+.st-refit { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-ui); margin-bottom: 6px; }
+.st-refit label { display: flex; gap: 6px; align-items: center; cursor: pointer; }

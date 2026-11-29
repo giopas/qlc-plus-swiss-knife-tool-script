@@ -75,6 +75,19 @@ This is the living plan for Swiss Knife: where the project stands, what comes ne
 
 **Released before: 3.14.1, the update card** (giopas, 7 November 2026; tag `v3.14.1`). 3.14.0, a clearer Song Builder, was released the same day (tag `v3.14.0`). Everything else waits in the wishlist in section 3; the two designed items (Teleprompter, Colour themes and porting by eye) are written out at the end of that section.
 
+### 3.24.0 · Resize the stage and refit what is on it (branch `feat/v3.24.0`)
+
+**Asked by giopas, 29 November 2026,** with two screenshots of a 6 × 3 × 4 m box made 4 × 2.7 × 3 m: resize the stage and squeeze or stretch the fixtures and meshes with it, delete meshes from the tool, and show what no longer fits.
+
+| # | What | Status |
+|---|---|---|
+| 1 | `core/stage3d.set_stage(refit=…)`: `scale` (each item keeps its share of the free room per axis, `_refit_lo`), `centre`, `keep` (default, as before), `none`; fixtures follow too (`qxf_defs`); `keep_meshes=False` still means `none` for `stage_layouts`. | done |
+| 2 | `outside_sides`, `off_stage` (`{id: [left, right, back, front, above]}`), `bring_inside` (shortest way, larger than the stage → centred, too high → lowered, not below the floor), `remove_meshes` (all or nothing, meshes only). | done |
+| 3 | Route `/api/stage/op`: `stage` takes `refit`, new `inside`, `remove` takes `ids`; `/state` carries `outside`. | done |
+| 4 | `static/js/stage3d.js`: refit choice in the Stage tab (remembered in `sk.stage.view`), card *Off the stage*, views grow and draw off-stage items in red (CSS `.out`), Delete button / *Delete N mesh(es)* / Delete key. | done |
+| 5 | `tests/test_stage_refit_3240.py` (6 tests); full suite green (1,934). Seven languages (36 strings each). Wiki *Stage-and-Meshes*: *Resize the stage*, *What no longer fits*. CHANGELOG under Unreleased. | done |
+| 6 | Hand check by giopas on the Mac: IrishPub_v3, 6×3×4 → 4×2.7×3 with each choice; Off the stage card; Delete key; save and open in QLC+ 5.3.1 3D view. | to do |
+
 ### 3.14.1 · The update card (fix)
 
 **Seen by giopas on 7 November**, in the installed 3.12.0 right after 3.13.0 came out: the card said *v3.13.0 is out* and *Update and restart downloads the new version…*, but had only *Open the release page*. Cause (`core/update.py`): the check had run while GitHub was still building the packages after the tag, found no download for this computer, and that answer was cached for 12 hours, so the button stayed hidden. Fixed: an answer with no package for this computer is kept only 10 minutes (`CACHE_PENDING_MINUTES`); the page gets `pending` and the card says the download is still being prepared and to press *Check now*. The release notes in the card are rendered (headings, bold, italics, code, bullets), escaped first. Two tests; seven languages for the new sentence. **The real cause, found the same hour** (giopas's screenshot of the Actions page): the release builds of v3.13.0 and v3.14.0 both lost the Apple-silicon job (`The configuration 'macos-14-arm64-us-default' is not supported`: GitHub retired the macos-14 runner), so those releases have no `macos-arm64` download and his Mac had nothing to install. `release.yml` now builds on `macos-15`; `tests/test_update.py` follows. The cache fix stays: the same thing happens for 10 to 15 minutes after every tag. Already-installed copies (3.12.0 to 3.14.0) still have the old cache: **Check now** under the side menu asks again at once.

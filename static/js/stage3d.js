@@ -333,7 +333,7 @@ function _stRender() {
       <div class="st-vh">Front — seen from the audience <span class="vce-hint">drag a mesh sideways or up/down</span></div>
       <div id="st-front" class="st-view"></div>
       <div class="st-legend"><span class="st-k st-k-m"></span>mesh <span class="st-k st-k-s"></span>selected
-        <span class="st-k st-k-f"></span>fixture (click to select) <span class="st-k st-k-x"></span>model file not found</div>
+        <span class="st-k st-k-f"></span>fixture (click to select) <span class="st-k st-k-x"></span>model file not found <span class="st-k st-k-o"></span>off the stage</div>
     </div>
     <div class="st-side">
       <div class="lb-tabs" role="tablist">${[
@@ -344,17 +344,22 @@ function _stRender() {
         ['groups', `Groups${(_stS.groups || []).length ? ` (${_stS.groups.length})` : ''}`, 'Fixture groups: make one from the fixtures you select, rename, change, delete'],
         ['layouts', 'Layouts', 'Stage layouts: the stage and the band (riser, members, backline) to start a show from, or to keep from this one'],
       ].map(([k, l, t]) => `<button class="subtab-btn${_stTab === k ? ' active' : ''}" data-sttab="${k}" onclick="stageTab('${k}')" title="${t}">${l}</button>`).join('')}</div>
+      ${_stOutHtml()}
       <div class="lb-card" data-stpane="stage"${_stTab === 'stage' ? '' : ' hidden'}>
         <h3>Stage <span class="p-desc">the floor and the space around the rig</span></h3>
         <div class="lb-row">
           <select id="st-type" class="filter-input">${_stS.types.map((t, i) =>
             `<option value="${i}" ${i === S.type ? 'selected' : ''}>${_esc(t)}</option>`).join('')}</select>
-          <label>W <input id="st-w" type="number" step="0.5" min="1" class="filter-input rr-num" value="${S.w}"></label>
-          <label>H <input id="st-h" type="number" step="0.5" min="1" class="filter-input rr-num" value="${S.h}"></label>
-          <label>D <input id="st-d" type="number" step="0.5" min="1" class="filter-input rr-num" value="${S.d}"></label> m
-          <button class="btn btn-surface btn-sm" onclick="stageSetStage()">Apply</button>
+          <label>W <input id="st-w" type="number" step="0.1" min="0.5" class="filter-input rr-num" value="${S.w}" oninput="_stRefitShow()"></label>
+          <label>H <input id="st-h" type="number" step="0.1" min="0.5" class="filter-input rr-num" value="${S.h}" oninput="_stRefitShow()"></label>
+          <label>D <input id="st-d" type="number" step="0.1" min="0.5" class="filter-input rr-num" value="${S.d}" oninput="_stRefitShow()"></label> m
         </div>
-        <div class="vce-hint">The floor is at ${S.floor ? S.floor * 1000 + ' mm (the Simple ground slab is centred on 0)' : '0'}; meshes keep their place when the stage changes.</div>
+        <div class="st-sec">When the size changes, the meshes and fixtures…</div>
+        <div class="st-refit">${_ST_REFITS.map(([v, l, t]) => `<label title="${t}"><input type="radio" name="st-refit" value="${v}" ${_stRefit() === v ? 'checked' : ''}
+          onchange="stageRefitPick(this.value)"> ${l}</label>`).join('')}</div>
+        <div class="lb-row"><button class="btn btn-surface btn-sm" onclick="stageSetStage()">Apply</button>
+          <span class="vce-hint" id="st-refit-hint">${_stRefitHint()}</span></div>
+        <div class="vce-hint">The floor is at ${S.floor ? S.floor * 1000 + ' mm (the Simple ground slab is centred on 0)' : '0'}. Sizes never change; what no longer fits is drawn in red beside the stage and listed under Off the stage.</div>
       </div>
 
       <div class="lb-card" data-stpane="select"${_stTab === 'select' ? '' : ' hidden'}>
@@ -364,7 +369,7 @@ function _stRender() {
           const off = p && p.bottom !== 0;
           return `<div class="st-item ${_stSet.has(m.id) ? 'on' : ''}" onclick="stageSelect('${m.id}', event)">
             <span>${m.found ? '' : '⚠ '}${m.hidden ? '<span title="Hidden in the 3D view"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#eye-off"/></svg> </span>' : ''}${_esc(m.label)}</span>
-            <span class="vce-hint">${p ? `${off ? `<b style="color:var(--warning-text)">${p.bottom > 0 ? 'floats ' + p.bottom : 'sinks ' + (-p.bottom)} mm</b>` : 'on the floor'}` : 'file not found'}</span></div>`;
+            <span class="vce-hint">${_stOut(m.id) ? '<b class="st-out-t">off the stage</b> · ' : ''}${p ? `${off ? `<b style="color:var(--warning-text)">${p.bottom > 0 ? 'floats ' + p.bottom : 'sinks ' + (-p.bottom)} mm</b>` : 'on the floor'}` : 'file not found'}</span></div>`;
         }).join('') || '<div class="vce-hint">No meshes yet — add one below.</div>'}</div>
         <div class="lb-row">
           <button class="btn btn-surface btn-sm" onclick="stageSelectAll(true)">Select all</button>
@@ -408,7 +413,8 @@ function _stEditHtml() {
     const k = _stKinds();
     return `<h3>${_stSet.size} items selected</h3><div class="vce-hint">Place them together in the <a href="#" onclick="stageTab('place');return false">Place</a> tab; click one to edit it.</div>
       ${k.ms ? `<div class="lb-row"><button class="btn btn-surface btn-sm" onclick="stageHide(true)" title="Hide the selected meshes in QLC+'s 3D view (kept in the show)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#eye-off"/></svg> Hide meshes</button>
-        <button class="btn btn-surface btn-sm" onclick="stageHide(false)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#eye"/></svg> Show meshes</button></div>` : ''}
+        <button class="btn btn-surface btn-sm" onclick="stageHide(false)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#eye"/></svg> Show meshes</button>
+        <button class="btn btn-surface btn-sm" onclick="stageDelete()" title="Remove the selected meshes from the stage (Delete key); fixtures stay"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash"/></svg> Delete ${k.ms} mesh(es)</button></div>` : ''}
       ${k.fx ? _stAimHtml() : ''}`;
   }
   const f = _stFx(_stSel);
@@ -443,6 +449,7 @@ function _stEditHtml() {
       <button class="btn btn-surface btn-sm" onclick="stageMove()" ${m.found ? '' : 'disabled'}>Move</button>
       <button class="btn btn-surface btn-sm" onclick="stageFloor(['${m.id}'])" ${m.found ? '' : 'disabled'}>⤓ On the floor</button>
       <button class="btn btn-surface btn-sm" onclick="stageHide(${m.hidden ? 'false' : 'true'})" title="Hide or show it in QLC+'s 3D view — the mesh stays in the show">${m.hidden ? 'Show' : 'Hide'}</button>
+      <button class="btn btn-surface btn-sm" onclick="stageDelete()" title="Remove this mesh from the stage (Delete key); Undo brings it back"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash"/></svg> Delete</button>
       <span class="vce-hint">size ${p.w ?? '?'} × ${p.h ?? '?'} × ${p.d ?? '?'} mm (W×H×D as placed)</span>
     </div>
     <div class="lb-row"><span style="width:62px">Rotation</span>
@@ -461,13 +468,12 @@ function _stEditHtml() {
       <label>Name <input id="st-name" class="filter-input" style="width:150px" value="${_esc(m.name)}" placeholder="${_esc(m.label)}"></label>
       <button class="btn btn-surface btn-sm" onclick="stageTransform()">Apply</button>
     </div>
-    <details class="vce-sub"><summary>Model file, duplicate, remove, QLC+ values</summary>
+    <details class="vce-sub"><summary>Model file, duplicate, QLC+ values</summary>
       <div class="lb-row"><input id="st-res" class="filter-input" style="flex:1;min-width:0" value="${_esc(m.res)}">
         <button class="btn btn-surface btn-sm" onclick="stageRelink()">Relink</button></div>
       <div class="vce-hint" style="margin-bottom:6px">${m.file ? 'found: ' + _esc(m.file) : m.builtin ? 'QLC+ built-in model' : 'not found on this computer'}</div>
       <div class="lb-row">
         <button class="btn btn-surface btn-sm" onclick="_stOp({op:'duplicate',id:'${m.id}'})">⧉ Duplicate</button>
-        <button class="btn btn-surface btn-sm" onclick="_stOp({op:'remove',id:'${m.id}'})"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash"/></svg> Remove</button>
       </div>
       <div class="vce-hint">In the file (QLC+ 3D view): X ${m.pos[0]} · Y ${m.pos[1]} · Z ${m.pos[2]} mm${m.size ? ` · model ${m.size.join(' × ')} mm` : ''}</div>
     </details>`;
@@ -569,6 +575,7 @@ document.addEventListener('keydown', e => {
   if (!document.getElementById('scr-stage')?.classList.contains('active') || !_stSet.size) return;
   const t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); stageDelete(); return; }
   const k = { ArrowLeft: [-1, 0, 0], ArrowRight: [1, 0, 0], ArrowUp: [0, -1, 0], ArrowDown: [0, 1, 0],
               PageUp: [0, 0, 1], PageDown: [0, 0, -1] }[e.key];
   if (!k) return;
@@ -676,8 +683,69 @@ function stageHide(h) {
 }
 function stageRelink() { _stOp({ op: 'transform', id: _stSel, res: _stVal('st-res') }); }
 function stageAdd(path) { if ((path || '').trim()) _stOp({ op: 'add', res: path.trim() }); }
+// ── Stage size and what no longer fits (3.24.0) ────────────────────────────
+const _ST_REFITS = [
+  ['scale', 'squeeze or stretch with it', 'Every mesh and fixture keeps its share of the room on each side: one touching an edge still touches it, one in the middle stays in the middle. Sizes do not change.'],
+  ['centre', 'keep their distance from the centre', 'The rig stays around the middle of the stage; a smaller stage can leave things outside.'],
+  ['keep', 'keep their distance from the left and back edges', 'As before 3.24.0: nothing moves on the floor; a smaller stage can leave things outside on the right and the front.'],
+];
+function _stRefit() {
+  const r = _stView.refit;
+  return _ST_REFITS.some(x => x[0] === r) ? r : 'scale';
+}
+function stageRefitPick(v) {
+  _stView.refit = v;
+  try { localStorage.setItem('sk.stage.view', JSON.stringify(_stView)); } catch (e) { /* private window */ }
+  _stRefitShow();
+}
+function _stRefitHint() {
+  const S = _stS.stage;
+  const nw = +_stVal('st-w') || S.w, nh = +_stVal('st-h') || S.h, nd = +_stVal('st-d') || S.d;
+  const ch = [['W', S.w, nw], ['D', S.d, nd], ['H', S.h, nh]].filter(([, a, b]) => Math.abs(a - b) > 1e-6);
+  if (!ch.length) return '';
+  return ch.map(([n, a, b]) => `${n} ${a} → ${b} m`).join(' · ');
+}
+function _stRefitShow() { const h = document.getElementById('st-refit-hint'); if (h) h.textContent = _stRefitHint(); }
 function stageSetStage() {
-  _stOp({ op: 'stage', type: _stVal('st-type'), w: _stVal('st-w'), h: _stVal('st-h'), d: _stVal('st-d'), keep_meshes: true });
+  _stOp({ op: 'stage', type: _stVal('st-type'), w: _stVal('st-w'), h: _stVal('st-h'), d: _stVal('st-d'), refit: _stRefit() });
+}
+function _stOut(id) { return (_stS && _stS.outside && _stS.outside[id]) || null; }
+const _ST_SIDES = { left: 'left', right: 'right', back: 'back', front: 'front', above: 'too high' };
+function _stOutHtml() {
+  const ids = Object.keys(_stS.outside || {});
+  if (!ids.length) return '';
+  const nm = ids.filter(i => !i.startsWith('f:')).length;
+  return `<div class="lb-card st-out">
+    <h3>Off the stage <span class="p-desc">${ids.length} item(s) do not fit</span></h3>
+    <div class="st-list">${ids.map(i => {
+      const it = _stItem(i);
+      return `<div class="st-item ${_stSet.has(i) ? 'on' : ''}" onclick="stageSelect('${i}', event)">
+        <span>${i.startsWith('f:') ? '<i class="st-k st-k-f"></i>' : ''}${_esc(it ? it.label : i)}</span>
+        <span class="vce-hint st-out-t">${_stOut(i).map(x => `<span>${_ST_SIDES[x] || x}</span>`).join(', ')}</span></div>`;
+    }).join('')}</div>
+    <div class="lb-row">
+      <button class="btn btn-surface btn-sm" onclick="stageSelectOut()">Select them</button>
+      <button class="btn btn-surface btn-sm" onclick="stageInside()" title="Move each one back inside the stage by the shortest way; one larger than the stage is centred on it">Bring all inside</button>
+      ${nm ? `<button class="btn btn-surface btn-sm" onclick="stageDelete(Object.keys(_stS.outside).filter(i => !i.startsWith('f:')))" title="Remove the meshes that are off the stage; the fixtures stay"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash"/></svg> Delete these ${nm} mesh(es)</button>` : ''}
+    </div>
+    <div class="vce-hint">Drawn in red beside the stage: drag one in, or select some and use Place. Undo brings back what you change.</div>
+  </div>`;
+}
+function stageSelectOut() {
+  _stSet = new Set(Object.keys(_stS.outside || {}));
+  _stSel = _stSet.size ? [..._stSet][0] : null;
+  _stRender();
+}
+function stageInside() {
+  const sel = [..._stSet].filter(i => _stOut(i));
+  _stOp({ op: 'inside', ids: sel.length ? sel : null });
+}
+function stageDelete(ids) {
+  const all = ids || [..._stSet];
+  const ms = all.filter(i => !i.startsWith('f:'));
+  if (!ms.length) { if (all.length) setStatus("Fixtures can't be removed here, only meshes.", 'error'); return; }
+  _stSet = new Set(); _stSel = null;
+  _stOp({ op: 'remove', ids: ms });
 }
 function stageUndo() { _stOp({ op: 'undo' }); }
 function stageReset() { if (confirm('Discard all stage changes?')) _stOp({ op: 'reset' }); }
@@ -688,44 +756,52 @@ function _stDraw() {
   const pad = 20;
   const box = document.getElementById('st-plan');
   const vw = Math.max(300, box.clientWidth || 600);
-  const k = Math.min((vw - 2 * pad) / W, 420 / D);
-  const ph = D * k + 2 * pad, fh = H * k + 2 * pad;
   const fx = _stView.fixtures ? _stS.fixtures : [];
   const ms = _stView.meshes ? _stS.meshes.filter(m => m.place) : [];
+  // 3.24.0: the views grow to show what reaches past the stage, beside it
+  const pl = [...fx.map(f => f.place), ...ms.map(m => m.place)];
+  const mg = Object.keys(_stS.outside || {}).length ? 250 : 0;
+  const x0 = Math.min(0, ...pl.map(p => p.x0 - mg)), x1 = Math.max(W, ...pl.map(p => p.x0 + p.w + mg));
+  const z0 = Math.min(0, ...pl.map(p => p.z0 - mg)), z1 = Math.max(D, ...pl.map(p => p.z0 + p.d + mg));
+  const top = Math.max(H, ...pl.map(p => p.top + mg)), low = Math.min(0, ...pl.map(p => p.bottom));
+  const k = Math.min((vw - 2 * pad) / (x1 - x0), 420 / (z1 - z0));
+  const ph = (z1 - z0) * k + 2 * pad;
+  const ox = -x0 * k, oz = -z0 * k, svgW = (x1 - x0) * k + 2 * pad;
   const fxOnTop = _stView.front !== 'meshes';
-  const cls = m => 'st-m' + (_stSet.has(m.id) ? ' sel' : '') + (m.hidden ? ' hid' : '');
+  const out = id => (_stOut(id) ? ' out' : '');
+  const cls = m => 'st-m' + (_stSet.has(m.id) ? ' sel' : '') + (m.hidden ? ' hid' : '') + out(m.id);
   // plan
-  const planFx = fx.map(f => `<g class="st-fx${_stSet.has(f.key) ? ' sel' : ''}" data-id="${f.key}" onmousedown="_stDown(event,'plan','${f.key}')"><title>${_esc(f.name)} · ${_esc(_stRotText(f))}</title>
+  const planFx = fx.map(f => `<g class="st-fx${_stSet.has(f.key) ? ' sel' : ''}${out(f.key)}" data-id="${f.key}" onmousedown="_stDown(event,'plan','${f.key}')"><title>${_esc(f.name)} · ${_esc(_stRotText(f))}</title>
       <rect x="${pad + f.place.x0 * k}" y="${pad + f.place.z0 * k}" width="${Math.max(6, f.place.w * k)}" height="${Math.max(6, f.place.d * k)}" rx="2"/></g>`).join('');
   const planMs = ms.map(m => `<g class="${cls(m)}" data-id="${m.id}" onmousedown="_stDown(event,'plan','${m.id}')">
       <rect x="${pad + m.place.x0 * k}" y="${pad + m.place.z0 * k}" width="${Math.max(3, m.place.w * k)}" height="${Math.max(3, m.place.d * k)}"/>
       <text x="${pad + m.place.x * k}" y="${pad + m.place.z * k + 4}" text-anchor="middle">${_esc(m.label.slice(0, 16))}</text></g>`).join('');
-  const floorY = fh - pad;
+  const floorY = pad + top * k, fh = floorY + -low * k + pad;
   const bm = _stBeamMode();
   const bfx = bm === 'none' ? [] : bm === 'sel' ? fx.filter(f => _stSet.has(f.key)) : fx;
   const planBeams = bfx.map(f => _stBeamSvg(f, k, pad, floorY, 'plan')).join('');
   const frontBeams = bfx.map(f => _stBeamSvg(f, k, pad, floorY, 'front')).join('');
-  box.innerHTML = `<svg width="${W * k + 2 * pad}" height="${ph}" data-k="${k}">
+  box.innerHTML = `<svg width="${svgW}" height="${ph}" data-k="${k}"><g transform="translate(${ox},${oz})">
     <rect x="${pad}" y="${pad}" width="${W * k}" height="${D * k}" class="st-floor"/>
     <text x="${pad + W * k / 2}" y="${pad - 6}" class="st-t" text-anchor="middle">back</text>
-    <text x="${pad + W * k / 2}" y="${ph - 4}" class="st-t" text-anchor="middle">front · audience</text>
+    <text x="${pad + W * k / 2}" y="${pad + D * k + 15}" class="st-t" text-anchor="middle">front · audience</text>
     ${planBeams}
     ${fxOnTop ? planMs + planFx : planFx + planMs}
-  </svg>`;
+  </g></svg>`;
   // front
   const fbox = document.getElementById('st-front');
-  const frontFx = fx.map(f => `<g class="st-fx${_stSet.has(f.key) ? ' sel' : ''}" data-id="${f.key}" onmousedown="_stDown(event,'front','${f.key}')"><title>${_esc(f.name)} · ${_esc(_stRotText(f))}</title>
+  const frontFx = fx.map(f => `<g class="st-fx${_stSet.has(f.key) ? ' sel' : ''}${out(f.key)}" data-id="${f.key}" onmousedown="_stDown(event,'front','${f.key}')"><title>${_esc(f.name)} · ${_esc(_stRotText(f))}</title>
       <rect x="${pad + f.place.x0 * k}" y="${floorY - f.place.top * k}" width="${Math.max(6, f.place.w * k)}" height="${Math.max(6, f.place.h * k)}" rx="2"/></g>`).join('');
   const frontMs = ms.map(m => `<g class="${cls(m)}" data-id="${m.id}" onmousedown="_stDown(event,'front','${m.id}')">
       <rect x="${pad + m.place.x0 * k}" y="${floorY - m.place.top * k}" width="${Math.max(3, m.place.w * k)}" height="${Math.max(3, m.place.h * k)}"/>
       <text x="${pad + m.place.x * k}" y="${floorY - m.place.top * k - 3}" text-anchor="middle">${_esc(m.label.slice(0, 16))}</text></g>`).join('');
-  fbox.innerHTML = `<svg width="${W * k + 2 * pad}" height="${fh}">
-    <line x1="0" x2="${W * k + 2 * pad}" y1="${floorY}" y2="${floorY}" class="st-fl"/>
+  fbox.innerHTML = `<svg width="${svgW}" height="${fh}">
+    <line x1="0" x2="${svgW}" y1="${floorY}" y2="${floorY}" class="st-fl"/><g transform="translate(${ox},0)">
     <rect x="${pad}" y="${floorY - S.h * 1000 * k}" width="${W * k}" height="${S.h * 1000 * k}" class="st-space"/>
     <text x="${pad + 4}" y="${floorY - 4}" class="st-t">floor</text>
     ${frontBeams}
     ${fxOnTop ? frontMs + frontFx : frontFx + frontMs}
-  </svg>`;
+  </g></svg>`;
   _stS._k = k;
   const miss = _stS.meshes.filter(m => !m.place).length;
   if (miss) box.insertAdjacentHTML('beforeend', `<div class="vce-hint">${miss} mesh(es) not drawn — their model file is not found here.</div>`);

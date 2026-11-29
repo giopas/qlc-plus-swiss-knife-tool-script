@@ -90,8 +90,10 @@ def _dirs():
 def _state(w, **extra):
     r = w['root']
     orig = w['start']
+    ms, fx = s3.meshes(r, w['path'], _dirs()), s3.fixtures(r, w['defs'])
     return jsonify({'source': w['name'], 'stage': s3.stage(r), 'types': s3.STAGE_TYPES,
-                    'meshes': s3.meshes(r, w['path'], _dirs()), 'fixtures': s3.fixtures(r, w['defs']),
+                    'meshes': ms, 'fixtures': fx,
+                    'outside': s3.off_stage(r, ms=ms, fx=fx),
                     'groups': fg.groups(r),
                     'all_fixtures': [{'id': (f.findtext('ID') or '').strip(), 'name': (f.findtext('Name') or '').strip()}
                                      for f in (r.find('Engine').findall('Fixture') if r.find('Engine') is not None else [])],
@@ -167,8 +169,20 @@ def op():
             res = s3.duplicate_mesh(r, mid, **kw)
             msg = 'Mesh duplicated (0.5 m to the right).'
         elif o == 'remove':
-            res = s3.remove_mesh(r, mid)
-            msg = 'Mesh removed.'
+            if d.get('ids'):
+                res = s3.remove_meshes(r, d.get('ids'))
+                msg = f"{len(res['removed'])} mesh(es) removed. Undo brings them back."
+            else:
+                res = s3.remove_mesh(r, mid)
+                msg = 'Mesh removed.'
+        elif o == 'inside':
+            ids = d.get('ids')
+            res = s3.bring_inside(r, None if not ids else [str(i) for i in ids], qxf_defs=w['defs'], **kw)
+            msg = (f"{len(res['moved'])} item(s) moved back inside the stage" if res['moved']
+                   else 'Everything already fits on the stage')
+            if res['skipped']:
+                msg += f"; {len(res['skipped'])} skipped (model file not found)"
+            msg += '.'
         elif o in ('hide', 'show'):
             ids = [str(i) for i in (d.get('ids') or ([mid] if mid else []))]
             res = s3.set_hidden(r, ids, o == 'hide')
@@ -182,8 +196,14 @@ def op():
             t = d.get('type')
             res = s3.set_stage(r, type=None if t in (None, '') else int(t), w=_num(d.get('w')),
                                h=_num(d.get('h')), d=_num(d.get('d')),
-                               keep_meshes=bool(d.get('keep_meshes', True)), **kw)
-            msg = 'Stage updated' + (' — meshes kept in place.' if d.get('keep_meshes', True) else '.')
+                               keep_meshes=bool(d.get('keep_meshes', True)), refit=d.get('refit') or None,
+                               qxf_defs=w['defs'], **kw)
+            msg = {'keep': 'Stage updated — meshes and fixtures kept in place.',
+                   'centre': 'Stage updated — meshes and fixtures kept around the centre.',
+                   'scale': 'Stage updated — meshes and fixtures squeezed or stretched to the new size.',
+                   'none': 'Stage updated.'}[res['refit']]
+            if res['outside']:
+                msg += f" {len(res['outside'])} item(s) do not fit on the stage."
         elif o == 'layout':
             lay = sl.get(str(d.get('layout') or ''))
             if lay is None:

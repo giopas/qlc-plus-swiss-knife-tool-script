@@ -594,11 +594,43 @@ def thumb_svg(path: str, size: int = 64) -> str:
 _THUMBS: dict = {}
 
 
+REFITS = ("keep", "centre", "scale", "none")
+
+
+def _refit_lo(lo: float, size: float, old: float, new: float) -> float:
+    """Where an item's near edge goes when its room changes from *old* to
+    *new* (all mm), keeping its share of the free room: an item touching
+    an edge keeps touching it, one in the middle stays in the middle.
+    An item larger than the new room is centred on it."""
+    if new - size <= 0:
+        return (new - size) / 2
+    if old - size > 1e-6:
+        return lo * (new - size) / (old - size)
+    return lo * new / old if old > 0 else lo
+
+
 def set_stage(root, *, type: Optional[int] = None, w=None, h=None, d=None,
-              keep_meshes: bool = True, qxw_path: str = "", mesh_dirs=()) -> dict:
-    """Stage type / size (m).  With *keep_meshes* the meshes keep their visible
-    place (centre from the left/back edge, height above the floor)."""
-    before = {m["id"]: m["place"] for m in meshes(root, qxw_path, mesh_dirs)} if keep_meshes else {}
+              keep_meshes: bool = True, refit: Optional[str] = None, qxf_defs=None,
+              qxw_path: str = "", mesh_dirs=()) -> dict:
+    """Stage type / size (m) and where the meshes and fixtures go (*refit*):
+
+    * ``keep`` (the default, was *keep_meshes*): same distance from the left
+      and back edges, same height above the floor;
+    * ``centre``: same distance from the middle of the stage, same height;
+    * ``scale``: squeezed or stretched with the stage.  Each item keeps its
+      share of the free room on every axis (width, depth, height), so one
+      touching an edge still touches it and none is pushed out by a smaller
+      stage unless it is larger than the stage.  Sizes do not change;
+    * ``none``: the QLC+ values stay as they are.
+
+    Meshes whose model file is not found are left as they are."""
+    if refit is None:
+        refit = "keep" if keep_meshes else "none"
+    if refit not in REFITS:
+        raise StageError(f"Unknown refit: {refit}")
+    old = stage(root)
+    ms_before = {m["id"]: m["place"] for m in meshes(root, qxw_path, mesh_dirs)} if refit != "none" else {}
+    fx_before = {f["id"]: f["place"] for f in fixtures(root, qxf_defs)} if refit != "none" else {}
     mon = _monitor(root, create=True)
     g = mon.find("Grid")
     if g is None:
@@ -617,10 +649,118 @@ def set_stage(root, *, type: Optional[int] = None, w=None, h=None, d=None,
             si = ET.Element("StageItem")
             mon.insert(list(mon).index(g) + 1, si)
         si.text = str(int(type))
-    for mid, p in before.items():
+    new = stage(root)
+    OW, OD, OH = old["w"] * 1000, old["d"] * 1000, old["h"] * 1000
+    NW, ND, NH = new["w"] * 1000, new["d"] * 1000, new["h"] * 1000
+
+    def target(p):
+        if refit == "centre":
+            return p["x"] + (NW - OW) / 2, p["z"] + (ND - OD) / 2, p["bottom"]
+        if refit == "scale":
+            return (_refit_lo(p["x0"], p["w"], OW, NW) + p["w"] / 2,
+                    _refit_lo(p["z0"], p["d"], OD, ND) + p["d"] / 2,
+                    _refit_lo(p["bottom"], p["h"], OH, NH) if p["bottom"] > 0 else p["bottom"])
+        return p["x"], p["z"], p["bottom"]
+
+    for mid, p in ms_before.items():
         if p:
-            move_to(root, mid, x=p["x"], z=p["z"], bottom=p["bottom"], qxw_path=qxw_path, mesh_dirs=mesh_dirs)
-    return {"stage": stage(root)}
+            x, z, b = target(p)
+            move_to(root, mid, x=x, z=z, bottom=b, qxw_path=qxw_path, mesh_dirs=mesh_dirs)
+    now = {f["id"]: f["place"] for f in fixtures(root, qxf_defs)}
+    for fid, p in fx_before.items():
+        x, z, b = target(p)
+        c = now.get(fid)
+        if c and (abs(c["x"] - x) > 0.5 or abs(c["z"] - z) > 0.5 or abs(c["bottom"] - b) > 0.5):
+            move_fixture(root, fid, x=x, z=z, bottom=b, qxf_defs=qxf_defs)
+    return {"stage": new, "refit": refit, "outside": sorted(off_stage(root, qxf_defs, qxw_path, mesh_dirs))}
+
+
+def outside_sides(p: Optional[dict], st: dict) -> List[str]:
+    """Which way a placed item (mm) reaches past the stage: ``left``,
+    ``right``, ``back``, ``front``, ``above`` (1 mm tolerance)."""
+    if not p:
+        return []
+    W, D, H = st["w"] * 1000, st["d"] * 1000, st["h"] * 1000
+    out = []
+    if p["x0"] < -1:
+        out.append("left")
+    if p["x0"] + p["w"] > W + 1:
+        out.append("right")
+    if p["z0"] < -1:
+        out.append("back")
+    if p["z0"] + p["d"] > D + 1:
+        out.append("front")
+    if p["top"] > H + 1:
+        out.append("above")
+    return out
+
+
+def off_stage(root, qxf_defs=None, qxw_path: str = "", mesh_dirs=(), ms=None, fx=None) -> Dict[str, List[str]]:
+    """``{id: [sides]}`` of every mesh and fixture (``f:<id>``) that does not
+    fit in the stage.  *ms* / *fx* reuse lists already read."""
+    st = stage(root)
+    ms = meshes(root, qxw_path, mesh_dirs) if ms is None else ms
+    fx = fixtures(root, qxf_defs) if fx is None else fx
+    out = {}
+    for m in ms:
+        s = outside_sides(m["place"], st)
+        if s:
+            out[m["id"]] = s
+    for f in fx:
+        s = outside_sides(f["place"], st)
+        if s:
+            out[f["key"]] = s
+    return out
+
+
+def bring_inside(root, ids=None, *, qxf_defs=None, qxw_path: str = "", mesh_dirs=()) -> dict:
+    """Move meshes and fixtures (``f:<id>``) back inside the stage, by the
+    least distance: the ones given, or every one that is outside.  An item
+    larger than the stage is centred on it; one reaching above the stage
+    is lowered (not below the floor)."""
+    st = stage(root)
+    W, D, H = st["w"] * 1000, st["d"] * 1000, st["h"] * 1000
+    out = off_stage(root, qxf_defs, qxw_path, mesh_dirs)
+    want = list(out) if ids is None else [str(i) for i in ids]
+    places = {m["id"]: m["place"] for m in meshes(root, qxw_path, mesh_dirs)}
+    places.update({f["key"]: f["place"] for f in fixtures(root, qxf_defs)})
+
+    def clamp(lo, size, room):
+        return (room - size) / 2 if size > room else min(max(lo, 0.0), room - size)
+    moved, skipped = [], []
+    for i in want:
+        if i not in places:
+            raise StageError(f"{i} not found.")
+        p = places[i]
+        if not p:
+            skipped.append(i)
+            continue
+        if i not in out:
+            continue
+        x = clamp(p["x0"], p["w"], W) + p["w"] / 2
+        z = clamp(p["z0"], p["d"], D) + p["d"] / 2
+        b = max(0.0, min(p["bottom"], H - p["h"])) if p["top"] > H + 1 else p["bottom"]
+        if i.startswith("f:"):
+            move_fixture(root, i[2:], x=x, z=z, bottom=b, qxf_defs=qxf_defs)
+        else:
+            move_to(root, i, x=x, z=z, bottom=b, qxw_path=qxw_path, mesh_dirs=mesh_dirs)
+        moved.append(i)
+    return {"moved": moved, "skipped": skipped,
+            "outside": sorted(off_stage(root, qxf_defs, qxw_path, mesh_dirs))}
+
+
+def remove_meshes(root, ids) -> dict:
+    """Remove several meshes from the stage in one step (fixtures stay)."""
+    ids = [str(i) for i in ids]
+    if not ids:
+        raise StageError("Select the meshes to remove.")
+    if any(i.startswith("f:") for i in ids):
+        raise StageError("Fixtures can't be removed here, only meshes.")
+    for i in ids:
+        _el(root, i)
+    for i in ids:
+        remove_mesh(root, i)
+    return {"removed": ids}
 
 
 # ─────────────────────────────────────────────────────────────────────────────

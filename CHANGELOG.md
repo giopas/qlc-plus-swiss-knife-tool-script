@@ -7,6 +7,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) co
 
 ## [Unreleased]
 
+---
+
+## [3.24.0] — 2026-11-29 — Resize the stage
+
 ### Added: resize the stage and refit what is on it
 
 - **Stage & Meshes, tab Stage.** When the size changes, the meshes and fixtures can *squeeze or stretch with it* (each keeps its share of the room on every side: one against a wall stays against it, one in the middle stays in the middle, a light under the ceiling stays under the new ceiling), *keep their distance from the centre*, or *keep their distance from the left and back edges* (as before). Sizes never change. The choice is remembered. Fixtures now follow the stage too, not only the meshes.

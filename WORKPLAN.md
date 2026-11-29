@@ -86,7 +86,8 @@ This is the living plan for Swiss Knife: where the project stands, what comes ne
 | 3 | Route `/api/stage/op`: `stage` takes `refit`, new `inside`, `remove` takes `ids`; `/state` carries `outside`. | done |
 | 4 | `static/js/stage3d.js`: refit choice in the Stage tab (remembered in `sk.stage.view`), card *Off the stage*, views grow and draw off-stage items in red (CSS `.out`), Delete button / *Delete N mesh(es)* / Delete key. | done |
 | 5 | `tests/test_stage_refit_3240.py` (6 tests); full suite green (1,934). Seven languages (36 strings each). Wiki *Stage-and-Meshes*: *Resize the stage*, *What no longer fits*. CHANGELOG under Unreleased. | done |
-| 6 | Hand check by giopas on the Mac: IrishPub_v3, 6×3×4 → 4×2.7×3 with each choice; Off the stage card; Delete key; save and open in QLC+ 5.3.1 3D view. | to do |
+| 6 | Hand check by giopas on the Mac: IrishPub_v3, 6×3×4 → 4×2.7×3 with each choice; Off the stage card; Delete key; save and open in QLC+ 5.3.1 3D view. giopas chose to release first and test in the installed app (29 November); a problem found becomes 3.24.1. | to do |
+| 7 | Release: version 3.24.0 (workspace, README, spec, both installers), CHANGELOG `[3.24.0] — Resize the stage`, `docs/release-notes/RELEASE_NOTES_v3.24.0.md`. Pictures not retaken (screenshot 09 shows Stage & Meshes; `python3 tools/shots.py readme --only 09` on the Mac when wanted). Pitch video: no tool renamed, no slide claim changed; no change proposed. | done |
 
 ### 3.14.1 · The update card (fix)
 

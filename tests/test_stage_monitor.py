@@ -672,8 +672,11 @@ def test_control_has_the_cuelists_own_stop():
     assert 'id="bStop"' in html and "STOP_HOLD_MS = Number.isFinite(CFG.stopHoldMs)" in html
     # never sent to a stopped list: QLC+ would send it back to its first step
     assert "if (s.status === 1 || s.status === 2) send(PROTOCOL.stop(" in html
-    assert "sb.disabled = !connected || !playing" in html
-    for w in ("Stop", "Pause", "Resume", "hold longer"):
+    assert "sb.disabled = !connected || !(playing || stopped)" in html
+    # 3.25.0: the same button starts a stopped list with the CueList's own Play
+    assert "play: id => `${id}|PLAY`" in html
+    assert "else if (s.status === 0) send(PROTOCOL.play(" in html
+    for w in ("Stop", "Start list", "Pause", "Resume", "hold longer"):
         assert w in sm.PAGE_STRINGS
     assert sm.page_strings("it")["Resume"] == "Riprendi"
 

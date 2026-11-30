@@ -450,7 +450,7 @@ def reconcile(cfg: dict, lists: List[dict]) -> dict:
 PAGE_STRINGS = (
     "Stage Monitor", "Connecting…", "Connected", "Not connected", "retry in", "Unknown",
     "Not in the show QLC+ has open", "Playing", "Paused", "Stopped", "NEXT", "Previous", "Next",
-    "hold", "Stop", "Pause", "Resume", "hold longer", "Not connected to QLC+",
+    "hold", "Stop", "Start list", "Pause", "Resume", "hold longer", "Not connected to QLC+",
     "Start QLC+ with web access (qlcplus -w). Trying again by itself.",
     "No cue list chosen. Choose one in Swiss Knife and export again.",
     "Every step of this list is hidden.", "Close",

@@ -3532,6 +3532,7 @@
  "Pause": "Pausa",
  "Resume": "Reanudar",
  "hold longer": "mantén más tiempo",
+ "Start list": "Iniciar lista",
  "Safety hold": "Pulsación de seguridad",
  "Off: a tap acts": "No: basta un toque",
  "Control mode: how long Previous and Next must be held before they act, so a stray touch does nothing. Off: a tap acts at once, handy for skipping several songs. Stop always needs a longer hold (at least 1.2 s).": "Modo Control: cuánto mantener Anterior y Siguiente antes de que actúen, para que un roce no haga nada. No: un toque actúa al instante, útil para saltar varias canciones. Stop siempre pide una pulsación más larga (al menos 1,2 s).",

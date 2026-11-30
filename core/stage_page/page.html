@@ -111,6 +111,8 @@ body.stale .step.cur .n, body.stale .step.cur .note { color: var(--stale-fg); }
 #ctrl button .fill, .step .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(124,196,255,.35); pointer-events: none; }
 #ctrl #bStop { flex: 0.7; border-color: var(--bad); color: var(--bad); }
 #ctrl #bStop .fill { background: rgba(255,90,90,.35); }
+#ctrl #bStop.start { border-color: var(--ok); color: var(--ok); }
+#ctrl #bStop.start .fill { background: rgba(80,200,120,.35); }
 #ctrl button:disabled { opacity: .35; }
 #ctrl .hint { position: absolute; bottom: 4px; left: 0; right: 0; font-size: 12px; font-weight: 400; color: var(--dim); }
 .step { position: relative; }
@@ -203,6 +205,8 @@ const PROTOCOL = {
   // step, so the page sends it only while the list plays or is paused. With the CueList layout
   // "Play/Stop/Pause" (PlaybackLayout 1) the same button pauses and resumes instead.
   stop: id => `${id}|STOP`,
+  // the CueList's own Play button (3.25.0): on a stopped list it starts from the selected step (or the first).
+  play: id => `${id}|PLAY`,
   // <id>|STEP|<n> exists but in QLC+ 5.3.0 it only moves the selection, not what plays: not used.
   // pushed to every client: <id>|CUE|<n>   <id>|CUE_STATE|<status 0 stop 1 play 2 pause>|<n>|<next>|<side>|<top>
   parse(msg) {
@@ -460,9 +464,12 @@ function render() {
     $("bNext").querySelector(".lb").textContent = T("Next");
     $("bPrev").querySelector(".hint").textContent = $("bNext").querySelector(".hint").textContent = HOLD_MS > 0 ? T("hold") : "";
     const pause = l.layout === "pause", sb = $("bStop");
-    sb.querySelector(".lb").textContent = !pause ? T("Stop") : s.status === 2 ? T("Resume") : T("Pause");
-    sb.querySelector(".hint").textContent = T("hold longer");
-    sb.disabled = !connected || !playing;   // a Stop on a stopped list would rewind it
+    // One button for both: Start while the list is stopped, Stop (or Pause / Resume) while it runs.
+    const stopped = s.status === 0;
+    sb.classList.toggle("start", stopped);
+    sb.querySelector(".lb").textContent = stopped ? T("Start list") : !pause ? T("Stop") : s.status === 2 ? T("Resume") : T("Pause");
+    sb.querySelector(".hint").textContent = stopped ? (HOLD_MS > 0 ? T("hold") : "") : T("hold longer");
+    sb.disabled = !connected || !(playing || stopped);   // a Stop on a stopped list would rewind it, so it never sends one
   }
 
   const b = $("banner");
@@ -500,11 +507,12 @@ function clock() {
 }
 
 // ── control mode: a long press, so a stray tap does nothing ──────────────────
-function hold(el, fire, ms = HOLD_MS) {
+function hold(el, fire, msOrFn = HOLD_MS) {
   let t = null, fill = null;
   const start = e => {
     if (!connected || el.disabled) return;
     e.preventDefault();
+    const ms = typeof msOrFn === "function" ? msOrFn() : msOrFn;
     if (ms <= 0) { fire(); if (navigator.vibrate) navigator.vibrate(20); return; }   // safety hold off: a tap acts
     fill = el.querySelector(".fill");
     if (!fill) { fill = document.createElement("span"); fill.className = "fill"; el.prepend(fill); }
@@ -526,7 +534,8 @@ hold($("bNext"), () => send(PROTOCOL.next(lists[cur].id)));
 hold($("bStop"), () => {
   const s = st[lists[cur].id];
   if (s.status === 1 || s.status === 2) send(PROTOCOL.stop(lists[cur].id));
-}, STOP_HOLD_MS);
+  else if (s.status === 0) send(PROTOCOL.play(lists[cur].id));
+}, () => st[lists[cur].id].status === 0 ? HOLD_MS : STOP_HOLD_MS);
 // ── full screen, wake lock, debug ────────────────────────────────────────────
 const fsEl = document.documentElement;
 const fsReq = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen;

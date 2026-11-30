@@ -3532,6 +3532,7 @@
  "Pause": "暂停",
  "Resume": "继续",
  "hold longer": "按住更久",
+ "Start list": "开始列表",
  "Safety hold": "安全长按",
  "Off: a tap acts": "关：轻点即生效",
  "Control mode: how long Previous and Next must be held before they act, so a stray touch does nothing. Off: a tap acts at once, handy for skipping several songs. Stop always needs a longer hold (at least 1.2 s).": "控制模式：上一个和下一个需要按住多久才生效，以免误触。关：轻点立即生效，方便连续跳过几首歌。停止始终需要更长的按压（至少 1.2 秒）。",

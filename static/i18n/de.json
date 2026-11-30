@@ -3532,6 +3532,7 @@
  "Pause": "Pause",
  "Resume": "Fortsetzen",
  "hold longer": "länger halten",
+ "Start list": "Liste starten",
  "Safety hold": "Sicherheits-Haltezeit",
  "Off: a tap acts": "Aus: Antippen genügt",
  "Control mode: how long Previous and Next must be held before they act, so a stray touch does nothing. Off: a tap acts at once, handy for skipping several songs. Stop always needs a longer hold (at least 1.2 s).": "Steuern: Wie lange Zurück und Weiter gehalten werden müssen, bevor sie wirken, damit eine versehentliche Berührung nichts tut. Aus: Antippen wirkt sofort, praktisch zum Überspringen mehrerer Songs. Stopp braucht immer länger (mindestens 1,2 s).",

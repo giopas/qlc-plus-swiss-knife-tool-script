@@ -19,6 +19,7 @@ on:
     paths:
       - "tools/pitch_page/**"
       - "screenshots/pitch-poster.png"
+      - ".github/workflows/pitch-page.yml"
 
 permissions:
   contents: read
@@ -52,9 +53,9 @@ jobs:
           cp static/logo/icon-512.png _site/icon.png
           sed "s/__VERSION__/Swiss Knife $TAG/" tools/pitch_page/index.html > _site/index.html
           ls -la _site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

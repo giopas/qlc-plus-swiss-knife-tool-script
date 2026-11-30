@@ -75,6 +75,15 @@ This is the living plan for Swiss Knife: where the project stands, what comes ne
 
 **Released before: 3.14.1, the update card** (giopas, 7 November 2026; tag `v3.14.1`). 3.14.0, a clearer Song Builder, was released the same day (tag `v3.14.0`). Everything else waits in the wishlist in section 3; the two designed items (Teleprompter, Colour themes and porting by eye) are written out at the end of that section.
 
+### 3.25.0 · Start on the stage tablet
+
+| # | Step | Status |
+|---|------|--------|
+| 1 | `core/stage_page/page.html`: the Control-mode *Stop* button is also *Start list* while the list is stopped (`PROTOCOL.play`, `<id>|PLAY`, held for the normal safety hold). A stopped list never gets Stop. | done |
+| 2 | "Start list" in `PAGE_STRINGS` and the seven languages; `tests/test_stage_monitor.py` asserts; wiki *Tablet on stage* (the old "Play is left out on purpose" is gone) and `STAGE_MONITOR_PROTOCOL.md`. | done |
+| 3 | Release 3.25.0: workspace, README, spec, both installers, CHANGELOG, `RELEASE_NOTES_v3.25.0.md`. | done |
+| 4 | Hand check at rehearsal: stop a list, hold *Start list*, it starts from the selected step; also on a *Play/Stop/Pause* list; QLC+ 5.3.x. | to do |
+
 ### 3.24.0 · Resize the stage and refit what is on it (branch `feat/v3.24.0`)
 
 **Asked by giopas, 29 November 2026,** with two screenshots of a 6 × 3 × 4 m box made 4 × 2.7 × 3 m: resize the stage and squeeze or stretch the fixtures and meshes with it, delete meshes from the tool, and show what no longer fits.
